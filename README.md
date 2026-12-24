@@ -1,8 +1,12 @@
 # farid4amiri.github.io
 
+[![projects](https://github.com/Farid4amiri/farid4amiri.github.io/actions/workflows/projects.yml/badge.svg)](https://github.com/Farid4amiri/farid4amiri.github.io/actions/workflows/projects.yml)
+
 My personal website: my childhood room in 3D, with a gaming PC you can sit down at.
 
 **Live:** https://farid4amiri.github.io
+
+[![The room, with a desk, a bed, posters and a Persian carpet](preview.jpg)](https://farid4amiri.github.io)
 
 Drag to look around, scroll or pinch to zoom. Click the computer, the posters, the notebook page, the lamp, the shelf, the flag, the ball or the gamepad.
 
