@@ -1,8 +1,8 @@
-# farid-amiry.github.io
+# farid4amiri.github.io
 
 My personal website: my childhood room in 3D, with a gaming PC you can sit down at.
 
-**Live:** https://farid-amiry.github.io
+**Live:** https://farid4amiri.github.io
 
 Drag to look around, scroll or pinch to zoom. Click the computer, the posters, the notebook page, the lamp, the shelf, the flag, the ball or the gamepad.
 
