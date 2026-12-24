@@ -9,7 +9,7 @@ const X0 = -W / 2, Z0 = -D / 2;
 export const POSTERS = ['igi', 'igi2', 'spiderman', 'toystory'];
 
 export function buildRoom(posterImages, flagImage) {
-  const room = new THREE.Group(), pick = [], mat = {}, refs = { posters: {}, glow: [], fans: [] };
+  const room = new THREE.Group(), pick = [], mat = {}, refs = { posters: {}, glow: [] };
   const M = (color, o = {}) => (mat[color + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o }));
   const T = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.8, ...o });
   const put = (g, m, x, y, z, parent = room, shadow = true) => {
@@ -96,18 +96,31 @@ export function buildRoom(posterImages, flagImage) {
   for (const [lines, paper, x, y, tilt] of [[['save', 'your', 'game!'], '#ffe45e', -0.254, 0.4, 0.07], [['<b>', 'hi :)', '</b>'], '#ff9ec0', 0.254, 0.22, -0.08]])
     put(new THREE.PlaneGeometry(0.062, 0.062), T(tex.stickyNote(lines, paper), { side: THREE.DoubleSide }), x, y, 0.1945, crt).rotation.z = tilt;
 
-  const tower = group(0.62, top, -0.02, -0.14, pc);
-  box(0.21, 0.46, 0.46, black, 0, 0.23, 0, tower, 0.014);
-  box(0.17, 0.035, 0.012, M('#3a3d48'), 0, 0.4, 0.232, tower, 0.004); box(0.17, 0.035, 0.012, M('#3a3d48'), 0, 0.352, 0.232, tower, 0.004);
-  const neon = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
-  for (const [i, c] of ['#3fe0ff', '#c04dff'].entries()) {
-    const fan = group(0, 0.235 - i * 0.145, 0.235, 0, tower);
-    put(new THREE.TorusGeometry(0.058, 0.006, 10, 40), neon(c), 0, 0, 0, fan, false);
-    const blades = group(0, 0, 0, 0, fan);
-    for (let k = 0; k < 7; k++) { const b = put(new THREE.BoxGeometry(0.022, 0.046, 0.003), neon(new THREE.Color(c).multiplyScalar(0.45)), 0, 0, 0, blades, false); b.geometry.translate(0, 0.028, 0); b.rotation.z = (k / 7) * 6.283; }
-    refs.fans.push(blades);
-  }
-  box(0.012, 0.36, 0.006, neon('#c04dff'), -0.096, 0.22, 0.232, tower, 0);
+  // The tower: a plain beige box with a CD drive, a floppy drive and two small lights.
+  const tower = group(0.62, top, -0.02, -0.14, pc), neon = (c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+  const old = M('#cfc4a8'), seam = M('#8f866f'), slot = M('#2b2822');
+  const FZ = 0.236; // front of the face plate
+  box(0.2, 0.445, 0.43, old, 0, 0.2325, -0.008, tower, 0.006); box(0.205, 0.45, 0.032, beige, 0, 0.235, 0.22, tower, 0.01);
+  for (const x of [-0.075, 0.075]) for (const z of [-0.17, 0.16]) box(0.03, 0.012, 0.04, slot, x, 0.006, z, tower, 0.003);
+  const plate = (w, h, y, m = beige) => { box(w + 0.004, h + 0.004, 0.002, seam, 0, y, FZ, tower, 0).castShadow = false; return box(w, h, 0.006, m, 0, y, FZ + 0.001, tower, 0.002); };
+  // CD drive: tray, headphone socket, volume wheel, button
+  plate(0.172, 0.046, 0.415); box(0.15, 0.0165, 0.003, M('#e3dbc6'), 0, 0.424, FZ + 0.0045, tower, 0.001); box(0.15, 0.0012, 0.0035, slot, 0, 0.4145, FZ + 0.0045, tower, 0);
+  const round = (r, d, m, x, y, z = FZ + 0.005) => { const c = cyl(r, r, d, m, x, y, z, tower, 32); c.rotation.x = Math.PI / 2; return c; };
+  round(0.0032, 0.002, slot, -0.07, 0.402); box(0.016, 0.005, 0.004, seam, -0.052, 0.402, FZ + 0.004, tower, 0.001); box(0.013, 0.006, 0.005, M('#e3dbc6'), 0.066, 0.402, FZ + 0.005, tower, 0.001);
+  const label = (text, w, h, x, y, font, colour, bg) => { const c = put(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex.printed(text, w / h, font, colour, bg), transparent: !bg, roughness: 0.6 }), x, y, FZ + 0.0046, tower, false); return c; };
+  label('52X MAX', 0.036, 0.007, 0.028, 0.402, '700', '#6d6552'); label('CD-ROM', 0.036, 0.007, -0.018, 0.402, '700', '#6d6552');
+  plate(0.172, 0.046, 0.363); // an empty bay
+  // Floppy drive
+  plate(0.118, 0.03, 0.316); box(0.1, 0.0042, 0.003, slot, 0, 0.32, FZ + 0.004, tower, 0); box(0.03, 0.009, 0.003, seam, 0, 0.32, FZ + 0.0036, tower, 0.001); box(0.013, 0.007, 0.006, M('#e3dbc6'), 0.044, 0.309, FZ + 0.005, tower, 0.001); box(0.007, 0.003, 0.002, M('#4b7a3c'), -0.046, 0.309, FZ + 0.0045, tower, 0);
+  // Power, reset and the lights
+  round(0.021, 0.004, seam, 0, 0.243, FZ); round(0.018, 0.01, M('#e3dbc6'), 0, 0.243, FZ + 0.002);
+  round(0.0065, 0.006, M('#e3dbc6'), 0, 0.205, FZ + 0.001);
+  refs.hdd = neon('#ffa21f'); const powerLed = neon('#6cff63');
+  for (const [m, y] of [[powerLed, 0.25], [refs.hdd, 0.236]]) box(0.009, 0.004, 0.003, m, 0.052, y, FZ + 0.001, tower, 0.001).castShadow = false;
+  label('POWER', 0.022, 0.006, 0.071, 0.25, '700', '#6d6552'); label('HDD', 0.022, 0.006, 0.071, 0.236, '700', '#6d6552');
+  label('FARID 2000', 0.05, 0.016, -0.066, 0.243, 'italic 700', '#ffffff', '#23407f');
+  for (let i = 0; i < 9; i++) box(0.13, 0.005, 0.003, seam, 0, 0.055 + i * 0.0135, FZ, tower, 0).castShadow = false; // air slots
+  for (let i = 0; i < 7; i++) box(0.002, 0.075, 0.008, seam, 0.1, 0.13, -0.15 + i * 0.016, tower, 0).castShadow = false;
   // headphones resting on the tower
   const cans = group(0, 0.46, 0.02, 0.5, tower);
   put(new THREE.TorusGeometry(0.085, 0.011, 10, 30, Math.PI), red, 0, 0.05, 0, cans);

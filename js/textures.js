@@ -155,6 +155,12 @@ export const comicBlanket = () => canvasTexture(1024, 1190, (g, w, h) => {
   }
 });
 
+// Small print for the front of the computer.
+export const printed = (text, ratio, style, colour, bg) => canvasTexture(Math.round(96 * ratio), 96, (g, w, h) => {
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9ced8'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); }
+  g.fillStyle = colour; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${style} ${bg ? 52 : 78}px Verdana, 'DejaVu Sans', sans-serif`; g.fillText(text, w / 2, h / 2 + 4, w * 0.92);
+});
+
 export const stickyNote = (lines, paper) => canvasTexture(256, 256, (g, w, h) => {
   g.fillStyle = paper; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 40);
   g.fillStyle = '#2b2b4a'; g.font = '66px "Patrick Hand"'; g.textAlign = 'center';

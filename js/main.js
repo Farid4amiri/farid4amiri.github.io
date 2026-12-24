@@ -46,9 +46,8 @@ function start(posterImages, flagImage) {
   const lamp = new THREE.SpotLight('#ffc070', 1, 4, 1.05, 0.8, 1.6); lamp.position.set(-1.32, 1.2, -1.72); lamp.target.position.set(-1.0, 0.7, -1.4);
   const lampWall = new THREE.PointLight('#ffb866', 1, 2.6, 1.8); lampWall.position.set(-1.3, 1.32, -1.6);
   const screen = new THREE.PointLight('#5fd3e0', 1, 3.4, 1.7); screen.position.set(-0.82, 1.08, -1.0);
-  const neon = new THREE.PointLight('#a35cff', 1, 2.2, 1.8); neon.position.set(0.02, 0.95, -1.18);
   const night = new THREE.DirectionalLight('#7a8cff', 1); night.position.set(1.5, 2.4, -3);
-  scene.add(sky, sun, lamp, lamp.target, lampWall, screen, neon, night);
+  scene.add(sky, sun, lamp, lamp.target, lampWall, screen, night);
 
   // --- Where the camera can be ---
   const views = { room: { pos: new THREE.Vector3(), look: new THREE.Vector3() } };
@@ -193,7 +192,7 @@ function start(posterImages, flagImage) {
   function light(k) {
     const day = 1 - k;
     sky.intensity = 1.75 * day + 0.2 * k; sky.color.set('#fff8f0').lerp(new THREE.Color('#7686ff'), k); sun.intensity = 2.5 * day;
-    lamp.intensity = 5 * day; lampWall.intensity = 0.7 * day; screen.intensity = 0.35 + 1.5 * k; neon.intensity = 0.35 + 1.1 * k; night.intensity = 0.4 * k;
+    lamp.intensity = 5 * day; lampWall.intensity = 0.7 * day; screen.intensity = 0.35 + 1.5 * k; night.intensity = 0.4 * k;
     refs.bulb.color.set('#fff0c4').lerp(new THREE.Color('#5a4a3a'), k); refs.stars.opacity = k; refs.sky.color.set('#ffffff').lerp(new THREE.Color('#33407c'), k);
   }
 
@@ -226,7 +225,7 @@ function start(posterImages, flagImage) {
       if (k === 1) { launch = 0; refs.rocket.position.y = 1.435; }
     }
     if (wind) { wind = Math.max(0, wind - dt); refs.waveFlag(t, Math.min(1, wind, (4 - wind) * 3)); }
-    refs.steam.value = t; refs.fans.forEach((f, i) => { f.rotation.z = t * (i ? -7 : 8); });
+    refs.steam.value = t; refs.hdd.color.set(Math.sin(t * 9) + Math.sin(t * 23.7) > 0.7 ? '#ffa21f' : '#5a4420');
     screen.color.setHSL(0.51 + Math.sin(t * 0.7) * 0.015, 0.65, 0.62);
   }
 
