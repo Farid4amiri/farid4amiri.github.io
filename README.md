@@ -1,1 +1,29 @@
 # farid-amiry.github.io
+
+My personal website: my childhood room in 3D, with a gaming PC you can sit down at.
+
+**Live:** https://farid-amiry.github.io
+
+Drag to look around. Click the computer, the posters, the notebook page, the lamp, the shelf, the ball or the gamepad.
+
+## Changing things
+
+| To change | Edit |
+|---|---|
+| The text in every window and poster | `index.html` |
+| Colours and layout | `css/style.css` |
+| Furniture, toys, posters on the wall | `js/room.js` |
+| Carpet, floor, blanket, notebook page | `js/textures.js` |
+| Camera, light switch, clicks | `js/main.js` |
+| The stealth game (the map is drawn in text) | `js/mission.js` |
+
+There is no build step. GitHub Pages serves these files as they are, so a push to `main` updates the site.
+
+    python3 -m http.server    # then open http://localhost:8000
+    npm test                  # checks that the stealth level can still be won
+
+## Credits
+
+- [three.js](https://threejs.org), MIT licence, in `vendor/`
+- Baloo 2 and Patrick Hand fonts, SIL Open Font License, in `fonts/`
+- The posters are original fan tributes. Project I.G.I., IGI 2, Spider-Man and Toy Story belong to their owners, who have nothing to do with this site.
