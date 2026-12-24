@@ -8,7 +8,7 @@ const X0 = -W / 2, Z0 = -D / 2;
 
 export const POSTERS = ['igi', 'igi2', 'spiderman', 'toystory'];
 
-export function buildRoom(posterImages) {
+export function buildRoom(posterImages, flagImage) {
   const room = new THREE.Group(), pick = [], mat = {}, refs = { posters: {}, glow: [], fans: [] };
   const M = (color, o = {}) => (mat[color + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o }));
   const T = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.8, ...o });
@@ -168,6 +168,19 @@ export function buildRoom(posterImages) {
     refs.posters[id] = g;
   }
 
+  // --- The lion and sun, hanging from a rod over the shelf -------------------
+  const flag = click(group(X0 + 0.03, 2.17, 0.62, Math.PI / 2), 'flag', 'Lion and Sun');
+  const fw = 0.94, fh = fw * 4 / 7, flagMap = new THREE.CanvasTexture(flagImage); flagMap.colorSpace = THREE.SRGBColorSpace; flagMap.anisotropy = 8;
+  refs.flag = put(new THREE.PlaneGeometry(fw, fh, 40, 12), T(flagMap, { roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0, flag);
+  refs.waveFlag = (t, strength) => { // still at the rod, loose at the bottom
+    const g = refs.flag.geometry, p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 + (0.5 - p.getY(i) / fh) * (0.008 + 0.03 * strength) * (1 + Math.sin(p.getX(i) * 15 - t * 7)));
+    p.needsUpdate = true; g.computeVertexNormals();
+  };
+  refs.waveFlag(0, 0);
+  const pole = cyl(0.011, 0.011, fw + 0.12, M('#6b4a2a'), 0, fh / 2, 0.012, flag, 12); pole.rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) ball(0.02, M('#c9973f', { roughness: 0.35, metalness: 0.5 }), s * (fw / 2 + 0.06), fh / 2, 0.012, flag);
+
   // --- Shelves with toys -----------------------------------------------------
   const shelf = click(group(X0 + 0.19, 0, 0.62, Math.PI / 2), 'toys', 'My toys');
   const sw = 1.3, sh = 1.42, sd = 0.34;
@@ -215,25 +228,13 @@ export function buildRoom(posterImages) {
   box(1.12, 0.2, 1.95, oak, 0, 0.24, 0, bed, 0.02); box(1.16, 0.62, 0.05, oak, 0, 0.42, -0.97, bed, 0.02); box(1.16, 0.32, 0.05, oak, 0, 0.27, 0.97, bed, 0.02);
   for (const x of [-0.52, 0.52]) for (const z of [-0.9, 0.9]) box(0.06, 0.16, 0.06, oak, x, 0.08, z, bed);
   box(1.04, 0.19, 1.86, white, 0, 0.42, 0, bed, 0.06);
-  const quilt = canvasPatch();
-  box(1.1, 0.13, 1.28, T(quilt, { roughness: 1 }), 0, 0.485, 0.3, bed, 0.055);
+  box(1.1, 0.13, 1.28, T(tex.comicBlanket(), { roughness: 1 }), 0, 0.485, 0.3, bed, 0.055);
   const pillow = ball(0.3, white, 0, 0.56, -0.66, bed); pillow.scale.set(1.15, 0.3, 0.62); pillow.rotation.x = 0.16;
   contact(1.7, 2.6, 1.55, -0.95);
   // gamepad on the bed
   const pad = click(group(-0.12, 0.555, 0.32, 0.5, bed), '#mission', 'Play a game');
   box(0.17, 0.034, 0.075, M('#5a5d68'), 0, 0.017, 0, pad, 0.015); for (const s of [-1, 1]) { const g = ball(0.036, M('#5a5d68'), s * 0.08, 0.017, 0.035, pad); g.scale.set(0.9, 0.62, 1.4); cyl(0.013, 0.014, 0.016, black, s * 0.034, 0.042, 0.022, pad, 14); }
   [red, yellow, green, blue].forEach((m, i) => cyl(0.0065, 0.0065, 0.008, m, 0.06 + [0.014, 0, -0.014, 0][i], 0.037, -0.012 + [0, 0.014, 0, -0.014][i], pad, 10)); box(0.034, 0.006, 0.011, black, -0.06, 0.036, -0.012, pad, 0.002); box(0.011, 0.006, 0.034, black, -0.06, 0.036, -0.012, pad, 0.002);
-
-  function canvasPatch() {
-    return tex.canvasTexture(768, 768, (g, w) => {
-      const n = 6, s = w / n, c = ['#cf4a35', '#f0b440', '#2d6a86', '#f3e6c8', '#4d9a78', '#28406b'];
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-        g.fillStyle = c[(x + y * 2) % 6]; g.fillRect(x * s, y * s, s, s); g.fillStyle = c[(x + y * 2 + 3) % 6];
-        g.beginPath(); if ((x + y) % 2) { g.moveTo(x * s + s / 2, y * s + 18); g.lineTo(x * s + s - 18, y * s + s / 2); g.lineTo(x * s + s / 2, y * s + s - 18); g.lineTo(x * s + 18, y * s + s / 2); } else g.arc(x * s + s / 2, y * s + s / 2, s * 0.28, 0, 7); g.fill();
-        g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([7, 6]); g.lineWidth = 2; g.strokeRect(x * s + 6, y * s + 6, s - 12, s - 12);
-      }
-    });
-  }
 
   // --- On the floor ------------------------------------------------------------
   // The striped plastic football every street had.

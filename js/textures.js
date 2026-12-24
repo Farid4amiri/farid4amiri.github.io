@@ -125,6 +125,36 @@ export const label = (text, bg, fg, font = '700 74px "Baloo 2"') => canvasTextur
   g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 12);
 });
 
+// The blanket: a comic-book page of bursts, dots and stars.
+export const comicBlanket = () => canvasTexture(1024, 1190, (g, w, h) => {
+  const INK = '#1b1840', PANELS = [
+    [0, 0, 0.58, 0.32, '#6a3fb0', '#8659cc', 'ZOOM!', '#5fe0d0'], [0.58, 0, 0.42, 0.32, '#19a39a', '#3fc2b6', '', ''],
+    [0, 0.32, 0.4, 0.34, '#ff7fa8', '#ffa3c1', '', ''], [0.4, 0.32, 0.6, 0.34, '#2c2a6b', '#45429a', 'POW!', '#ff7fa8'],
+    [0, 0.66, 0.62, 0.34, '#5fd3e8', '#8fe4f2', 'WHOOSH!', '#fff4fa'], [0.62, 0.66, 0.38, 0.34, '#6a3fb0', '#8659cc', '', ''],
+  ];
+  const burst = (x, y, rx, ry, n, fill, dip = 0.7) => {
+    g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * 6.2832 - 1.571, k = i % 2 ? dip : n === 5 ? 1 : 1 - (i % 3) * 0.07; g.lineTo(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k); }
+    g.closePath(); g.fillStyle = fill; g.fill(); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
+  };
+  g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [px, py, pw, ph, base, dots, word, fill] of PANELS) {
+    const x = px * w, y = py * h, W = pw * w, H = ph * h, cx = x + W / 2, cy = y + H / 2;
+    g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip();
+    g.fillStyle = base; g.fillRect(x, y, W, H);
+    g.fillStyle = dots;
+    for (let j = 0; j * 24 < H + 24; j++) for (let i = 0; i * 24 < W + 24; i++) { g.beginPath(); g.arc(x + i * 24 + (j % 2) * 12, y + j * 24, 2 + 8 * ((j * 24) / H), 0, 7); g.fill(); }
+    if (word) {
+      burst(cx, cy, W * 0.47, H * 0.46, 13, fill);
+      g.save(); g.translate(cx, cy + 6); g.rotate(-0.1); g.font = `800 ${Math.min(130, (W * 0.88) / word.length)}px "Baloo 2"`;
+      g.lineWidth = 16; g.strokeStyle = INK; g.strokeText(word, 0, 0); g.fillStyle = '#ffffff'; g.fillText(word, 0, 0); g.restore();
+    } else {
+      burst(cx, cy, W * 0.34, W * 0.34, 5, '#fff4fa', 0.48); burst(x + W * 0.17, y + H * 0.2, 34, 34, 5, '#5fe0d0', 0.48); burst(x + W * 0.84, y + H * 0.82, 40, 40, 5, '#5fe0d0', 0.48);
+    }
+    g.restore(); g.lineWidth = 16; g.strokeStyle = '#fff4fa'; g.strokeRect(x, y, W, H);
+  }
+});
+
 // Soft contact shadow.
 export const blob = () => canvasTexture(128, 128, (g) => {
   const k = g.createRadialGradient(64, 64, 8, 64, 64, 64);
@@ -135,10 +165,10 @@ export const blob = () => canvasTexture(128, 128, (g) => {
 // What the monitor shows from across the room; close up, the real page takes over.
 export const desktopPicture = () => canvasTexture(1024, 768, (g, w, h) => {
   g.fillStyle = '#17808a'; g.fillRect(0, 0, w, h);
-  const icons = [['#fff7d6', 'About me'], ['#ffb52e', 'Job Alert Bot'], ['#7fd1ff', 'My first page'], ['#8be08f', 'Mission'], ['#ff9d86', 'Contact']];
+  const icons = [['#fff7d6', 'About me'], ['#a9d4f2', 'Projects'], ['#ffb52e', 'Job Alert Bot'], ['#7fd1ff', 'My first page'], ['#8be08f', 'Mission'], ['#ff9d86', 'Contact']];
   g.textAlign = 'center'; g.font = '26px Verdana, sans-serif';
   icons.forEach(([c, t], i) => {
-    const x = 120, y = 44 + i * 132;
+    const x = 120, y = 26 + i * 114;
     g.fillStyle = '#0c4a52'; g.fillRect(x - 32, y + 6, 72, 66); g.fillStyle = c; g.fillRect(x - 38, y, 72, 66); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x - 38, y, 72, 14);
     g.fillStyle = '#fff'; g.fillText(t, x, y + 100);
   });

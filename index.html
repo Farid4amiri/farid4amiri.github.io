@@ -24,7 +24,7 @@
   <h1><a href="#">Farid Amiry</a></h1>
   <nav aria-label="Main">
     <a href="#about">About</a>
-    <a href="#project">My project</a>
+    <a href="#projects">Projects</a>
     <a href="#firstcode">First code</a>
     <a href="#poster-igi">Posters</a>
     <a href="#contact">Contact</a>
@@ -39,6 +39,7 @@
 <main id="desktop" aria-label="My computer">
   <ul class="icons">
     <li><a href="#about"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 2h15l6 6v22H6z" fill="#fff" stroke="#222"/><path d="M21 2v6h6M10 13h13M10 17h13M10 21h9" fill="none" stroke="#14307d" stroke-width="1.6"/></svg>About me</a></li>
+    <li><a href="#projects"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 7h11l3 4h14v16H2z" fill="#6fb1e0" stroke="#222"/><path d="M2 13h28v14H2z" fill="#a9d4f2" stroke="#222"/><path d="M8 17l4 3-4 3M15 23h7" fill="none" stroke="#14307d" stroke-width="2"/></svg>Projects</a></li>
     <li><a href="#project"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a9 9 0 0 1 9 9v7l3 4H4l3-4v-7a9 9 0 0 1 9-9z" fill="#ffb52e" stroke="#222"/><path d="M12 25a4 4 0 0 0 8 0z" fill="#d6562b" stroke="#222"/></svg>Job Alert Bot</a></li>
     <li><a href="#firstcode"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 5h28v22H2z" fill="#fff" stroke="#222"/><path d="M2 5h28v6H2z" fill="#2b62ad" stroke="#222"/><path d="M12 15l-4 4 4 4M20 15l4 4-4 4" fill="none" stroke="#c0392b" stroke-width="2"/></svg>My first page</a></li>
     <li><a href="#mission"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 3h26v26H3z" fill="#10301c" stroke="#222"/><circle cx="16" cy="16" r="8" fill="none" stroke="#8be08f" stroke-width="2"/><path d="M16 4v8M16 20v8M4 16h8M20 16h8" stroke="#8be08f" stroke-width="2"/></svg>Mission</a></li>
@@ -51,7 +52,23 @@
       <p class="big">Hi, I’m Farid.</p>
       <p>This is my childhood room, rebuilt in the browser. The posters are the games and films I loved, and this is the gaming PC I loved them on.</p>
       <p>It’s also where I started with JavaScript and made my first simple websites.</p>
-      <p class="only3d">Look around: open <a href="#project">my project</a>, try <a href="#firstcode">my first page</a>, or sneak through <a href="#mission">a small mission</a>.</p>
+      <p>The flag on the wall is Iran’s lion and sun. The carpet is Persian too.</p>
+      <p class="only3d">Look around: open <a href="#projects">my projects</a>, try <a href="#firstcode">my first page</a>, or sneak through <a href="#mission">a small mission</a>.</p>
+    </div>
+  </section>
+
+  <section class="win" id="projects" aria-labelledby="t-projects">
+    <h2 id="t-projects">Projects</h2><a class="x" href="#computer" aria-label="Close Projects"></a>
+    <div class="body">
+      <p class="big">Linux, security and automation.</p>
+      <h3><a href="https://github.com/Farid-amiry/farid-amiry.github.io/tree/main/projects/minibox">minibox</a></h3>
+      <p>A small Linux sandbox in C. It runs a program with only the files, memory, time and system calls you allow, using Landlock and seccomp. No root and no container.</p>
+      <h3><a href="https://github.com/Farid-amiry/farid-amiry.github.io/tree/main/projects/sealed-model">sealed-model</a></h3>
+      <p>How to give an AI model’s key only to an enclave that can prove what code it runs. A Python simulation of the idea behind Intel SGX and Arm CCA, with six attacks that get refused.</p>
+      <h3><a href="https://github.com/Farid-amiry/farid-amiry.github.io/tree/main/projects/harden-check">harden-check</a></h3>
+      <p>Checks a Linux machine or an unpacked container image for weak SSH, kernel, account and file settings. One Python file that can stop a build when something is wrong.</p>
+      <h3><a href="#project">Job Alert Bot</a></h3>
+      <p>A Telegram bot that searches job sites once a day and sends only the jobs that fit. Python, GitHub Actions and a Cloudflare Worker.</p>
     </div>
   </section>
 
@@ -98,7 +115,8 @@
     <h2 id="t-contact">Contact</h2><a class="x" href="#computer" aria-label="Close Contact"></a>
     <div class="body">
       <p class="big">Come and say hi.</p>
-      <p>You can find me on GitHub: <a href="https://github.com/Farid-amiry">github.com/Farid-amiry</a></p>
+      <p>Email: <a href="mailto:farid0amirizadeh@gmail.com">farid0amirizadeh@gmail.com</a></p>
+      <p>GitHub: <a href="https://github.com/Farid-amiry">github.com/Farid-amiry</a></p>
     </div>
   </section>
 

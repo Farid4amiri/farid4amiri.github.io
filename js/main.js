@@ -5,7 +5,7 @@ import { mountFirstPage } from './firstpage.js';
 
 const $ = (s) => document.querySelector(s), root = document.documentElement;
 const desktop = $('#desktop'), tip = $('#tip'), lightBtn = $('#light');
-const WINDOWS = ['about', 'project', 'firstcode', 'mission', 'contact'];
+const WINDOWS = ['about', 'projects', 'project', 'firstcode', 'mission', 'contact'];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // --- The computer's own programs -------------------------------------------
@@ -17,27 +17,27 @@ tick(); setInterval(tick, 10000);
 
 // --- Loading ---------------------------------------------------------------
 
-const loadPoster = (id) => new Promise((ok, no) => {
+const picture = (id, w, h) => new Promise((ok, no) => {
   const img = new Image();
-  img.onload = () => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1400; c.getContext('2d').drawImage(img, 0, 0, 1000, 1400); ok([id, c]); };
+  img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); ok(c); };
   img.onerror = no; img.src = `posters/${id}.svg`;
 });
 const fonts = Promise.all(['700 74px "Baloo 2"', '50px "Patrick Hand"'].map((f) => document.fonts.load(f))).catch(() => {});
 
-Promise.all([Promise.all(POSTERS.map(loadPoster)), fonts])
-  .then(([posters]) => start(Object.fromEntries(posters)))
+Promise.all([Promise.all(POSTERS.map((id) => picture(id, 1000, 1400))), picture('lionsun', 1400, 800), fonts])
+  .then(([posters, flag]) => start(Object.fromEntries(POSTERS.map((id, i) => [id, posters[i]])), flag))
   .catch((e) => console.warn('No 3D here, showing the plain page.', e));
 
 // --- Scene -----------------------------------------------------------------
 
-function start(posterImages) {
+function start(posterImages, flagImage) {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas: $('#scene'), antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 0.05, 60);
-  const { room, pick, refs } = buildRoom(posterImages);
+  const { room, pick, refs } = buildRoom(posterImages, flagImage);
   scene.add(room);
 
   const sky = new THREE.HemisphereLight('#fff', '#a88474', 1), sun = new THREE.DirectionalLight('#fff0dc', 1);
@@ -151,11 +151,12 @@ function start(posterImages) {
   }
 
   // --- Things to play with ---
-  const ballState = { y: 0.12, vy: 0, vx: 0, vz: 0 }; let launch = 0;
+  const ballState = { y: 0.12, vy: 0, vx: 0, vz: 0 }; let launch = 0, wind = 0;
   const act = {
     light: toggleLight,
     ball() { const a = Math.random() * 6.283; ballState.vy = 2.6; ballState.vx = Math.cos(a) * 0.8; ballState.vz = Math.sin(a) * 0.8; },
     toys() { if (!launch) launch = 0.001; },
+    flag() { if (!still.matches) wind = 4; },
   };
   function toys(dt, t) {
     const b = refs.ball, s = ballState;
@@ -176,6 +177,7 @@ function start(posterImages) {
       refs.robot.rotation.y = 0.25 + Math.sin(k * 31.4) * 0.3 * (1 - k); refs.globe.rotation.y += dt * 5 * up;
       if (k === 1) { launch = 0; refs.rocket.position.y = 1.435; }
     }
+    if (wind) { wind = Math.max(0, wind - dt); refs.waveFlag(t, Math.min(1, wind, (4 - wind) * 3)); }
     refs.fans.forEach((f, i) => { f.rotation.z = t * (i ? -7 : 8); });
     screen.color.setHSL(0.51 + Math.sin(t * 0.7) * 0.015, 0.65, 0.62);
   }

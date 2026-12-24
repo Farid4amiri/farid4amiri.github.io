@@ -4,7 +4,17 @@ My personal website: my childhood room in 3D, with a gaming PC you can sit down 
 
 **Live:** https://farid-amiry.github.io
 
-Drag to look around. Click the computer, the posters, the notebook page, the lamp, the shelf, the ball or the gamepad.
+Drag to look around. Click the computer, the posters, the notebook page, the lamp, the shelf, the flag, the ball or the gamepad.
+
+## Projects
+
+| Project | What it is |
+|---|---|
+| [minibox](projects/minibox) | A Linux sandbox in C, with Landlock and seccomp |
+| [sealed-model](projects/sealed-model) | Remote attestation for AI models, simulated in Python |
+| [harden-check](projects/harden-check) | Finds weak settings on a Linux machine or image |
+
+Their tests run on GitHub Actions at every change.
 
 ## Changing things
 
@@ -27,3 +37,4 @@ There is no build step. GitHub Pages serves these files as they are, so a push t
 - [three.js](https://threejs.org), MIT licence, in `vendor/`
 - Baloo 2 and Patrick Hand fonts, SIL Open Font License, in `fonts/`
 - The posters are original fan tributes. Project I.G.I., IGI 2, Spider-Man and Toy Story belong to their owners, who have nothing to do with this site.
+- The lion and sun flag was drawn for this site after the historical flag of Iran.

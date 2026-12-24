@@ -1,0 +1,25 @@
+name: projects
+on:
+  push:
+    paths: ['projects/**', 'js/mission.js', 'tests/**', '.github/workflows/projects.yml']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: minibox
+        run: make -C projects/minibox test
+      - name: sealed-model
+        working-directory: projects/sealed-model
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r requirements.txt
+          /tmp/venv/bin/python -m unittest -v
+      - name: harden-check
+        working-directory: projects/harden-check
+        run: python3 -m unittest -v
+      - name: website
+        run: npm test
