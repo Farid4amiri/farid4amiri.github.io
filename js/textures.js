@@ -155,6 +155,12 @@ export const comicBlanket = () => canvasTexture(1024, 1190, (g, w, h) => {
   }
 });
 
+export const stickyNote = (lines, paper) => canvasTexture(256, 256, (g, w, h) => {
+  g.fillStyle = paper; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 40);
+  g.fillStyle = '#2b2b4a'; g.font = '66px "Patrick Hand"'; g.textAlign = 'center';
+  lines.forEach((l, i) => g.fillText(l, w / 2, 92 + i * 62));
+});
+
 // Soft contact shadow.
 export const blob = () => canvasTexture(128, 128, (g) => {
   const k = g.createRadialGradient(64, 64, 8, 64, 64, 64);

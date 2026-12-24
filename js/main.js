@@ -52,8 +52,10 @@ function start(posterImages, flagImage) {
 
   // --- Where the camera can be ---
   const views = { room: { pos: new THREE.Vector3(), look: new THREE.Vector3() } };
-  const orbit = { yaw: 0.6, pitch: 0.4, dist: 10, wantYaw: 0.6, wantPitch: 0.4 };
-  const centre = new THREE.Vector3(-0.05, 1.12, -0.15), v = new THREE.Vector3();
+  // The camera circles `centre` at `dist`. Zooming moves both; `home` and `far` are the whole-room view.
+  const home = new THREE.Vector3(-0.05, 1.12, -0.15), NEAR = 0.38;
+  const orbit = { yaw: 0.6, pitch: 0.4, dist: 10, centre: home.clone(), wantYaw: 0.6, wantPitch: 0.4, wantDist: 10, wantCentre: home.clone(), far: 10, clear: 10 };
+  const v = new THREE.Vector3();
   const corners = []; for (const x of [-W / 2 - 0.12, W / 2]) for (const y of [-0.15, H]) for (const z of [-D / 2 - 0.12, D / 2]) if (!(y > 0 && x > 0 && z > 0)) corners.push(new THREE.Vector3(x, y, z));
   const tan = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const shape = { w: 1, h: 1, screenRect: null };
@@ -62,13 +64,13 @@ function start(posterImages, flagImage) {
     const probe = camera.clone(), portrait = camera.aspect < 0.9, limitX = portrait ? 1.13 : 0.94;
     let lo = 3, hi = 40;
     for (let i = 0; i < 22; i++) {
-      const d = (lo + hi) / 2; orbitPoint(0.6, 0.4, d, probe.position); probe.lookAt(centre); probe.updateMatrixWorld();
+      const d = (lo + hi) / 2; orbitPoint(0.6, 0.4, d, probe.position, home); probe.lookAt(home); probe.updateMatrixWorld();
       const ok = corners.every((c) => { v.copy(c).project(probe); return Math.abs(v.x) < limitX && v.y < 0.84 && v.y > -0.94; });
       if (ok) hi = d; else lo = d;
     }
-    orbit.dist = hi;
+    const k = hi / orbit.far; orbit.far = hi; orbit.dist *= k; orbit.wantDist *= k; // keep the zoom when the window changes
   }
-  const orbitPoint = (yaw, pitch, d, out) => out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d).add(centre);
+  const orbitPoint = (yaw, pitch, d, out, around) => out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d).add(around);
 
   /** A view straight at an object. `fill` is how much of the window it takes up. */
   function facing(obj, w, h, fillW, fillH, shift = 0) {
@@ -87,7 +89,7 @@ function start(posterImages, flagImage) {
     views.pc = facing(refs.screen, 0.42, 0.315, 0.9, 0.86);
     for (const id of POSTERS) views[`poster-${id}`] = facing(refs.posters[id], 0.62, 0.868, 0.8, 0.6, 0.11);
     // The page that takes over the monitor sits exactly on its glass, or fills a small window.
-    const k = shape.h / ((views.pc.pos.z - views.pc.look.z) * 2 * tan()), w = 0.418 * k, h = 0.313 * k, full = w < 760 || h < 520;
+    const k = shape.h / ((views.pc.pos.z - views.pc.look.z) * 2 * tan()), w = 0.421 * k, h = 0.316 * k, full = w < 760 || h < 520;
     root.classList.toggle('full', full);
     Object.assign(desktop.style, full ? { width: '100%', height: '100%', left: 0, top: 0 } : { width: `${w}px`, height: `${h}px`, left: `${(shape.w - w) / 2}px`, top: `${(shape.h - h) / 2}px` });
     if (place !== 'room') { from = null; Object.assign(cam, snapshot(views[place])); }
@@ -114,6 +116,7 @@ function start(posterImages, flagImage) {
     desktop.inert = next !== 'pc'; $('#posters').inert = !next.startsWith('poster');
     if (next !== place) {
       if (next !== 'pc') root.classList.remove('at-pc');
+      if (place === 'room') wholeRoom();
       from = snapshot(cam); travel = first || still.matches ? 1 : 0; place = next;
     }
     if (first) travel = 1;
@@ -136,6 +139,50 @@ function start(posterImages, flagImage) {
   addEventListener('popstate', () => route(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && place !== 'room') leave(); });
 
+  // --- Zoom ---
+  const zoomIn = $('#zoomin'), zoomOut = $('#zoomout'), whole = $('#whole');
+  const ray = new THREE.Raycaster(), at = new THREE.Vector2();
+  const solidHit = () => ray.intersectObject(room, true).find((h) => !h.object.material.transparent);
+  const aimRay = (x, y) => { at.set((x / shape.w) * 2 - 1, 1 - (y / shape.h) * 2); ray.far = Infinity; ray.setFromCamera(at, camera); };
+
+  function zoomed() {
+    const o = orbit; o.wantCentre.set(THREE.MathUtils.clamp(o.wantCentre.x, -W / 2, W / 2), THREE.MathUtils.clamp(o.wantCentre.y, 0, H), THREE.MathUtils.clamp(o.wantCentre.z, -D / 2, D / 2));
+    zoomIn.disabled = o.wantDist <= NEAR * 1.01; zoomOut.disabled = whole.hidden = o.wantDist >= o.far * 0.995; root.classList.toggle('close', o.wantDist < o.far * 0.75); dirty = true;
+  }
+  /** Zoom by a factor (below 1 is closer), keeping whatever is at this spot of the window where it is. */
+  function zoomAt(x, y, factor) {
+    if (place !== 'room' || travel < 1) return;
+    const o = orbit, d = THREE.MathUtils.clamp(o.wantDist * factor, NEAR, o.far), f = d / o.wantDist;
+    if (f < 1) { aimRay(x, y); const p = solidHit()?.point || o.wantCentre; o.wantCentre.sub(p).multiplyScalar(f).add(p); }
+    else if (f > 1) o.wantCentre.sub(home).multiplyScalar(Math.max(0, (o.far - d) / (o.far - o.wantDist))).add(home); // drift back to the middle
+    o.wantDist = d; zoomed();
+  }
+  function wholeRoom() { orbit.wantDist = orbit.far; orbit.wantCentre.copy(home); zoomed(); }
+  function lookClosely(obj, d, lift) { obj.getWorldPosition(orbit.wantCentre); orbit.wantCentre.y += lift; orbit.wantDist = d; orbit.wantYaw = 0.45; orbit.wantPitch = 0.32; zoomed(); }
+  /** Turn around the thing in the middle of the window, not a point behind it. */
+  function pivotOnView() {
+    const o = orbit; if (o.wantDist > o.far * 0.6) return;
+    aimRay(shape.w / 2, shape.h / 2); const h = solidHit(); if (!h || h.distance > o.far) return;
+    o.centre.copy(h.point); o.dist = o.clear = h.distance; o.wantCentre.copy(h.point); o.wantDist = Math.max(NEAR, h.distance); o.wantYaw = o.yaw; o.wantPitch = o.pitch;
+  }
+  /** Up close, how far back the camera can sit before something gets between it and what it looks at. */
+  function clearDistance() {
+    const o = orbit; if (o.dist > 2.6) return o.dist;
+    orbitPoint(o.yaw, o.pitch, 1, v, new THREE.Vector3()); ray.set(o.centre.clone().addScaledVector(v, 0.04), v); ray.far = o.dist;
+    const h = solidHit(); return h ? Math.max(0.2, h.distance * 0.9) : o.dist;
+  }
+  const deskSpot = refs.screen.getWorldPosition(new THREE.Vector3());
+  zoomIn.addEventListener('click', () => { // the first steps lead to the desk, after that straight ahead
+    if (orbit.wantDist < orbit.far * 0.3) return zoomAt(shape.w / 2, shape.h / 2, 0.6);
+    orbit.wantCentre.lerp(deskSpot, 0.6); orbit.wantDist *= 0.6; zoomed();
+  });
+  zoomOut.addEventListener('click', () => zoomAt(shape.w / 2, shape.h / 2, 1 / 0.6));
+  whole.addEventListener('click', () => { wholeRoom(); zoomIn.focus({ preventScroll: true }); });
+  addEventListener('keydown', (e) => {
+    if (place !== 'room' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '+' || e.key === '=') zoomIn.click(); else if (e.key === '-') zoomOut.click(); else if (e.key === '0' || e.key === 'Escape') wholeRoom();
+  });
+
   // --- Light switch ---
   let dark = 0, wantDark = 0;
   function toggleLight() {
@@ -157,6 +204,7 @@ function start(posterImages, flagImage) {
     ball() { const a = Math.random() * 6.283; ballState.vy = 2.6; ballState.vx = Math.cos(a) * 0.8; ballState.vz = Math.sin(a) * 0.8; },
     toys() { if (!launch) launch = 0.001; },
     flag() { if (!still.matches) wind = 4; },
+    tea() { lookClosely(refs.tea, 0.46, 0.055); },
   };
   function toys(dt, t) {
     const b = refs.ball, s = ballState;
@@ -178,20 +226,42 @@ function start(posterImages, flagImage) {
       if (k === 1) { launch = 0; refs.rocket.position.y = 1.435; }
     }
     if (wind) { wind = Math.max(0, wind - dt); refs.waveFlag(t, Math.min(1, wind, (4 - wind) * 3)); }
-    refs.fans.forEach((f, i) => { f.rotation.z = t * (i ? -7 : 8); });
+    refs.steam.value = t; refs.fans.forEach((f, i) => { f.rotation.z = t * (i ? -7 : 8); });
     screen.color.setHSL(0.51 + Math.sin(t * 0.7) * 0.015, 0.65, 0.62);
   }
 
   // --- Pointer: drag to look around, click to use ---
-  const ray = new THREE.Raycaster(), at = new THREE.Vector2(), canvas = renderer.domElement; let drag = null, over = null;
+  const canvas = renderer.domElement, fingers = new Map(); let pinch = null, drag = null, over = null;
   function under(e) {
     if (place !== 'room') return null;
-    at.set((e.clientX / shape.w) * 2 - 1, 1 - (e.clientY / shape.h) * 2); ray.setFromCamera(at, camera);
+    aimRay(e.clientX, e.clientY);
     for (const hit of ray.intersectObject(room, true)) { if (hit.object.material === refs.stars) continue; for (let o = hit.object; o; o = o.parent) if (o.userData?.action) return o; return null; }
     return null;
   }
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw: orbit.wantYaw, pitch: orbit.wantPitch, moved: false }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault(); const px = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1);
+    zoomAt(e.clientX, e.clientY, Math.exp(THREE.MathUtils.clamp(px, -240, 240) * (e.ctrlKey ? 0.01 : 0.0018)));
+  }, { passive: false });
+  const grip = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  function pinching() { // two fingers: spread to zoom, slide to move sideways
+    const g = grip(), o = orbit; zoomAt(g.x, g.y, pinch.d / g.d);
+    if (o.wantDist < o.far * 0.98) {
+      const m = (2 * tan() * o.wantDist) / shape.h;
+      o.wantCentre.add(v.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar((pinch.x - g.x) * m)).add(v.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar((g.y - pinch.y) * m)); zoomed();
+    }
+    pinch = g;
+  }
+  const lift = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; };
+  canvas.addEventListener('pointerdown', (e) => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
+    if (fingers.size === 2) { drag = null; pinch = grip(); return; }
+    if (fingers.size > 2) return;
+    if (place === 'room' && travel === 1) pivotOnView();
+    drag = { x: e.clientX, y: e.clientY, yaw: orbit.wantYaw, pitch: orbit.wantPitch, moved: false };
+  });
   canvas.addEventListener('pointermove', (e) => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) { pinching(); return; }
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 7) drag.moved = true;
       if (drag.moved && place === 'room') { orbit.wantYaw = THREE.MathUtils.clamp(drag.yaw - dx * 0.004, 0.05, 1.45); orbit.wantPitch = THREE.MathUtils.clamp(drag.pitch + dy * 0.003, 0.08, 0.95); dirty = true; }
@@ -202,12 +272,12 @@ function start(posterImages, flagImage) {
     if (over) { tip.textContent = over.userData.tip; const half = tip.offsetWidth / 2 + 8; tip.style.transform = `translate(${THREE.MathUtils.clamp(e.clientX, half, shape.w - half)}px, ${e.clientY - 20}px) translate(-50%, -100%)`; }
   });
   canvas.addEventListener('pointerup', (e) => {
-    const click = drag && !drag.moved; drag = null; if (!click) return;
+    lift(e); const click = drag && !drag.moved; drag = null; if (!click) return;
     if (place.startsWith('poster')) return leave();
     const o = under(e); if (!o) return;
     returnTo = null; const a = o.userData.action; if (a[0] === '#') location.hash = a; else act[a](); dirty = true;
   });
-  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointercancel', (e) => { lift(e); drag = null; });
   canvas.addEventListener('pointerleave', () => { tip.classList.remove('on'); });
 
   // --- Every frame ---
@@ -220,8 +290,10 @@ function start(posterImages, flagImage) {
     dirty = false; if (!still.matches) t += dt;
     const k = still.matches ? 1 : 1 - Math.exp(-dt * 7);
     orbit.yaw += (orbit.wantYaw - orbit.yaw) * k; orbit.pitch += (orbit.wantPitch - orbit.pitch) * k;
-    const sway = still.matches || drag ? 0 : Math.sin(t * 0.35) * 0.022;
-    orbitPoint(orbit.yaw + sway, orbit.pitch, orbit.dist, views.room.pos); views.room.look.copy(centre);
+    orbit.centre.lerp(orbit.wantCentre, k); orbit.dist += (orbit.wantDist - orbit.dist) * k;
+    orbit.clear = Math.min(orbit.dist, orbit.clear + (clearDistance() - orbit.clear) * (still.matches ? 1 : 1 - Math.exp(-dt * 12)));
+    const sway = still.matches || drag ? 0 : Math.sin(t * 0.35) * 0.022 * (orbit.dist / orbit.far);
+    orbitPoint(orbit.yaw + sway, orbit.pitch, orbit.clear, views.room.pos, orbit.centre); views.room.look.copy(orbit.centre);
     const to = views[place];
     if (travel < 1) {
       travel = Math.min(1, travel + dt / 1.25); const e = ease(travel);
@@ -239,7 +311,8 @@ function start(posterImages, flagImage) {
   }
 
   resize(); light(0);
-  orbitPoint(orbit.yaw, orbit.pitch, orbit.dist, views.room.pos); views.room.look.copy(centre); Object.assign(cam, snapshot(views.room));
+  orbit.dist = orbit.wantDist = orbit.clear = orbit.far; zoomed();
+  orbitPoint(orbit.yaw, orbit.pitch, orbit.dist, views.room.pos, home); views.room.look.copy(home); Object.assign(cam, snapshot(views.room));
   route(true);
   addEventListener('resize', resize);
   frame(performance.now());

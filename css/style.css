@@ -29,9 +29,20 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 #light { position: absolute; right: var(--gap); bottom: .9rem; }
 #tip { position: fixed; left: 0; top: 0; z-index: 3; padding: .15rem .8rem; border-radius: 6px; background: #14243a; color: #fff; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; }
 #tip.on { opacity: 1; }
-#light, .hint, #tip { display: none; }
+#zoom { position: absolute; right: var(--gap); bottom: 3.9rem; display: flex; align-items: center; gap: .5rem; }
+#zoomin, #zoomout { position: relative; width: 2.6rem; height: 2.6rem; padding: 0; border: 2px solid var(--ink); border-radius: 6px; background: var(--back); cursor: pointer; }
+#zoomin::before, #zoomout::before, #zoomin::after { content: ''; position: absolute; inset: 0; margin: auto; width: 1.05rem; height: 3px; background: var(--ink); }
+#zoomin::after { transform: rotate(90deg); }
+#zoom button:disabled { opacity: .4; cursor: default; }
+#whole { margin-right: .5rem; }
+#light, #zoom, .hint, #tip { display: none; }
 .live #light, .live .hint, .live #tip { display: block; }
-.live.away .hint, .live.away #light { visibility: hidden; }
+.live #zoom { display: flex; }
+.live.away .hint, .live.away #light, .live.away #zoom { visibility: hidden; }
+
+/* Zoomed in, anything can be behind the controls, so they carry their own background. */
+.live.close .hint { visibility: hidden; }
+.close :is(#whole, #light) { background: var(--back); padding: .3rem .8rem; border-radius: 6px; }
 
 /* --- The computer --------------------------------------------------------- */
 #desktop { --face: #c3c7cb; font: 400 15px/1.5 Verdana, Tahoma, 'DejaVu Sans', sans-serif; color: #111; }
@@ -92,8 +103,8 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 #posters article p { font-size: 1.1rem; text-wrap: balance; }
 .turn { display: flex; justify-content: center; gap: 2rem; margin-top: .6rem; font-weight: 650; }
 #posters a:focus-visible { outline-color: #fff; }
-.live.at-poster header { color: #fff; }
-.live.at-poster header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -3rem; background: linear-gradient(#1b2f34e6, #1b2f3400); }
+.live:is(.at-poster, .close) header { color: #fff; }
+.live:is(.at-poster, .close) header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -3rem; background: linear-gradient(#1b2f34e6, #1b2f3400); }
 .live.to-pc header { visibility: hidden; }
 
 /* --- Without 3D: a plain page -------------------------------------------- */

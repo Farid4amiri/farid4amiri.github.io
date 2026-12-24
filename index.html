@@ -31,7 +31,12 @@
   </nav>
 </header>
 
-<p class="hint">Welcome to my room. Drag to look around and click on things.</p>
+<p class="hint">Welcome to my room. Drag to look around, scroll or pinch to zoom, and click on things.</p>
+<div id="zoom" role="group" aria-label="Zoom">
+  <button id="whole" class="plain" type="button" hidden>Whole room</button>
+  <button id="zoomout" type="button" aria-label="Zoom out"></button>
+  <button id="zoomin" type="button" aria-label="Zoom in"></button>
+</div>
 <button id="light" class="plain" type="button" aria-pressed="false">Lights off</button>
 <p id="tip" aria-hidden="true"></p>
 

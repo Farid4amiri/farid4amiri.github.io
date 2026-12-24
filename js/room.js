@@ -16,7 +16,7 @@ export function buildRoom(posterImages, flagImage) {
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o;
   };
   const box = (w, h, d, m, x, y, z, parent, r = 0.012) => put(r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d), m, x, y, z, parent);
-  const cyl = (a, b, h, m, x, y, z, parent, n = 24) => put(new THREE.CylinderGeometry(a, b, h, n), m, x, y, z, parent);
+  const cyl = (a, b, h, m, x, y, z, parent, n = 48) => put(new THREE.CylinderGeometry(a, b, h, n), m, x, y, z, parent);
   const ball = (r, m, x, y, z, parent) => put(new THREE.SphereGeometry(r, 32, 20), m, x, y, z, parent);
   const group = (x, y, z, ry = 0, parent = room) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g); return g; };
   const blobMat = new THREE.MeshBasicMaterial({ map: tex.blob(), transparent: true, depthWrite: false, toneMapped: false });
@@ -92,8 +92,9 @@ export function buildRoom(posterImages, flagImage) {
   for (let i = 0; i < 4; i++) cyl(0.008, 0.008, 0.012, beigeDark, 0.06 + i * 0.03, 0.098, 0.192, crt, 10).rotation.x = Math.PI / 2;
   const led = ball(0.006, new THREE.MeshBasicMaterial({ color: '#7dff7a' }), 0.2, 0.098, 0.192, crt);
   led.castShadow = false;
-  put(new THREE.PlaneGeometry(0.075, 0.075), M('#ffe45e', { side: THREE.DoubleSide }), -0.225, 0.41, 0.2, crt).rotation.z = 0.1;
-  put(new THREE.PlaneGeometry(0.07, 0.07), M('#ff9ec0', { side: THREE.DoubleSide }), 0.232, 0.2, 0.2, crt).rotation.z = -0.12;
+  // Sticky notes hang off the frame and must stay clear of the glass (|x| < 0.21): the real page covers it.
+  for (const [lines, paper, x, y, tilt] of [[['save', 'your', 'game!'], '#ffe45e', -0.254, 0.4, 0.07], [['<b>', 'hi :)', '</b>'], '#ff9ec0', 0.254, 0.22, -0.08]])
+    put(new THREE.PlaneGeometry(0.062, 0.062), T(tex.stickyNote(lines, paper), { side: THREE.DoubleSide }), x, y, 0.1945, crt).rotation.z = tilt;
 
   const tower = group(0.62, top, -0.02, -0.14, pc);
   box(0.21, 0.46, 0.46, black, 0, 0.23, 0, tower, 0.014);
@@ -122,11 +123,33 @@ export function buildRoom(posterImages, flagImage) {
   for (const s of [-0.6, 0.2]) { box(0.095, 0.2, 0.1, beige, s, top + 0.1, 0.03, pc, 0.012); for (const [y, r] of [[0.13, 0.024], [0.07, 0.034]]) { const c = cyl(r, r, 0.006, black, s, top + y, 0.082, pc); c.rotation.x = Math.PI / 2; } }
 
   // Glass of tea, and a pile of discs
-  const tea = group(-0.8, top, 0.2, 0, desk);
-  cyl(0.055, 0.04, 0.008, white, 0, 0.005, 0, tea);
-  const prof = [[0.021, 0.01], [0.024, 0.03], [0.02, 0.05], [0.028, 0.082]].map((p) => new THREE.Vector2(...p));
-  put(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(14), 24), M('#e8f3f5', { transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide }), 0, 0, 0, tea, false);
-  put(new THREE.LatheGeometry([new THREE.Vector2(0, 0.012), ...new THREE.SplineCurve(prof).getPoints(14).filter((p) => p.y < 0.068).map((p) => new THREE.Vector2(p.x * 0.93, p.y + 0.002)), new THREE.Vector2(0, 0.068)], 24), M('#a8380f', { roughness: 0.2, emissive: '#5c1500', emissiveIntensity: 0.5 }), 0, 0, 0, tea);
+  const tea = click(group(-0.8, top, 0.2, 0, desk), 'tea', 'A glass of tea'); refs.tea = tea;
+  const lathe = (pts, m, shadow = true, seg = 64) => put(new THREE.LatheGeometry(pts.map((p) => (p.isVector2 ? p : new THREE.Vector2(...p))), seg), m, 0, 0, 0, tea, shadow);
+  const china = M('#fbf8f0', { roughness: 0.25, side: THREE.DoubleSide }), gold = M('#d9a441', { roughness: 0.25, metalness: 0.55 });
+  lathe([[0, 0.003], [0.03, 0.003], [0.036, 0.005], [0.052, 0.011], [0.06, 0.015]], china);
+  const ring = (r, y, w) => { const o = put(new THREE.TorusGeometry(r, w, 8, 64), gold, 0, y, 0, tea, false); o.rotation.x = Math.PI / 2; };
+  ring(0.06, 0.0152, 0.0008); ring(0.043, 0.0082, 0.0005);
+  // The waisted glass, and tea to just below the rim.
+  const prof = new THREE.SplineCurve([[0.019, 0.006], [0.0235, 0.018], [0.0225, 0.034], [0.0185, 0.05], [0.022, 0.068], [0.0275, 0.086]].map((p) => new THREE.Vector2(...p))).getPoints(40);
+  const inside = prof.filter((p) => p.y > 0.009 && p.y < 0.073).map((p) => new THREE.Vector2(p.x - 0.0014, p.y));
+  lathe([new THREE.Vector2(0, 0.009), ...inside, new THREE.Vector2(0, 0.073)], M('#8a2606', { roughness: 0.12, emissive: '#7a1c02', emissiveIntensity: 0.55 }));
+  lathe([new THREE.Vector2(0, 0.006), ...prof], M('#ffffff', { transparent: true, opacity: 0.13, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), false);
+  ring(0.0275, 0.086, 0.0007); ring(0.0255, 0.079, 0.0004);
+  for (const [x, z, a, y] of [[0.041, 0.014, 0.3, 0.0165], [0.036, 0.03, 0.9, 0.0165]]) box(0.0115, 0.0115, 0.0115, M('#fffdf6', { roughness: 1 }), x, y, z, tea, 0.0012).rotation.y = a;
+  const spoon = group(-0.024, 0.0165, 0.034, 0.35, tea);
+  const bowl = ball(0.008, M('#d5d8dc', { roughness: 0.2, metalness: 0.7 }), -0.028, 0, 0, spoon); bowl.scale.set(1.35, 0.3, 0.9);
+  const stem = cyl(0.0011, 0.0016, 0.06, M('#d5d8dc', { roughness: 0.2, metalness: 0.7 }), 0.008, 0.0015, 0, spoon, 10); stem.rotation.z = Math.PI / 2 - 0.05;
+  // Steam: two soft wisps that rise and fade
+  refs.steam = { value: 0 };
+  const steam = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { time: refs.steam },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float time; varying vec2 vUv; void main() {
+      float y = vUv.y, x = vUv.x - 0.5 + (sin(y * 7.0 - time * 1.3) * 0.13 + sin(y * 13.0 - time * 2.1) * 0.05) * y;
+      float a = exp(-pow(x / (0.05 + y * 0.12), 2.0)) * smoothstep(0.0, 0.15, y) * pow(1.0 - y, 1.4) * (0.75 + 0.25 * sin(y * 9.0 - time * 1.8));
+      gl_FragColor = vec4(1.0, 0.98, 0.95, a * 0.42); }`,
+  });
+  for (const a of [0.2, 1.4]) { const w = put(new THREE.PlaneGeometry(0.06, 0.11), steam, 0, 0.128, 0, tea, false); w.rotation.y = a; w.receiveShadow = false; w.raycast = () => {}; }
   const discs = group(0.36, top, 0.2, 0, desk);
   for (let i = 0; i < 5; i++) { const c = box(0.142, 0.011, 0.125, [M('#23415a'), M('#e07a2f'), M('#27543a'), red, blue][i], 0, 0.006 + i * 0.0115, 0, discs, 0.002); c.rotation.y = (i % 2 ? 1 : -1) * 0.08 * i; }
 
