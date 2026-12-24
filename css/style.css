@@ -107,6 +107,11 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 .live:is(.at-poster, .close) header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -3rem; background: linear-gradient(#1b2f34e6, #1b2f3400); }
 .live.to-pc header { visibility: hidden; }
 
+.opening { display: none; }
+.loading:not(.live) body > :not(.opening) { visibility: hidden; }
+.loading:not(.live) { height: 100%; overflow: hidden; }
+.loading:not(.live) .opening { display: grid; position: fixed; inset: 0; place-items: center; font-size: 1.6rem; font-weight: 700; }
+
 /* --- Without 3D: a plain page -------------------------------------------- */
 :root:not(.live) #desktop { display: grid; gap: 1.2rem; padding: var(--gap); max-width: 60rem; }
 :root:not(.live) :is(.icons, #mission, #firstcode, .x, .turn, .only3d, nav a[href^='#poster'], nav a[href='#firstcode']) { display: none; }
