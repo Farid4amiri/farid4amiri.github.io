@@ -13,12 +13,15 @@
 <meta property="og:image" content="https://farid4amiri.github.io/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- Hide the plain page while the room loads. If anything goes wrong it comes back after ten seconds. -->
+<script>document.documentElement.classList.add('loading'); setTimeout(function () { document.documentElement.classList.remove('loading'); }, 10000);</script>
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
+<p class="opening" role="status">Opening the door&hellip;</p>
 
 <header>
   <h1><a href="#">Farid Amiry</a></h1>

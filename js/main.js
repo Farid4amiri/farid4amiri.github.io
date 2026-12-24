@@ -26,7 +26,8 @@ const fonts = Promise.all(['700 74px "Baloo 2"', '50px "Patrick Hand"'].map((f) 
 
 Promise.all([Promise.all(POSTERS.map((id) => picture(id, 1000, 1400))), picture('lionsun', 1400, 800), fonts])
   .then(([posters, flag]) => start(Object.fromEntries(POSTERS.map((id, i) => [id, posters[i]])), flag))
-  .catch((e) => console.warn('No 3D here, showing the plain page.', e));
+  .catch((e) => console.warn('No 3D here, showing the plain page.', e))
+  .finally(() => root.classList.remove('loading'));
 
 // --- Scene -----------------------------------------------------------------
 
